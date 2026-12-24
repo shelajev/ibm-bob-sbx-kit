@@ -1,64 +1,47 @@
 # IBM Bob Shell in Docker Sandboxes
 
-A community kit for running [IBM Bob Shell](https://bob.ibm.com/docs/shell/tutorials/introduction), IBM's AI coding agent for the terminal, inside [Docker Sandboxes](https://docs.docker.com/sandboxes/). Bob runs in a separate local environment with access to your project directory.
+## Run Bob in your project
 
-The kit installs Bob Shell 2.1.0. Installation and startup were tested with a dummy key. Key substitution and inference have yet to be verified with a real IBM key.
+Install [Docker Sandboxes](https://docs.docker.com/sandboxes/), sign in and [set up your Bob API key once](#set-up-your-bob-api-key-once). Then run this community kit from your project directory.
 
-## Before you start
+```sh
+sbx run --name bob docker.io/olegselajev241/ibm-bob-sbx-kit:latest .
+```
 
-- Install Docker Sandboxes locally, sign in and start it. You need an `sbx` CLI with Git kit support and `sbx secret set-custom`. The installation was tested with an `sbx` v0.56.0 development build on Apple silicon.
-- Set `BOB_API_KEY` in your host shell to an IBM Bob API key with **Inference** scope. See [IBM's setup documentation](https://bob.ibm.com/docs/shell/getting-started/install-and-setup) for API key instructions.
+The final `.` shares your current directory with Bob, so edits there change your host files. To reopen the same sandbox, run `sbx run --name bob`.
 
-The project directory is bind-mounted into the sandbox. Edits Bob makes there also change your host files.
+The kit launches an interactive Bob Shell session. Review any license, trust and permission prompts yourself. Startup was tested with a dummy key. Key substitution and inference remain unverified with a real IBM key.
 
-## Start Bob on your project
+## Set up your Bob API key once
 
-Run these commands in your host terminal, from the project directory you want Bob to work on.
+Sign in with `sbx login` if needed. Set `BOB_API_KEY` in your host shell to an [IBM Bob Inference API key](https://bob.ibm.com/docs/shell/getting-started/install-and-setup), then store it as a global custom secret.
 
-1. Create a sandbox named `bob` using this kit. The final `.` shares your current directory.
+```sh
+printf '%s' "${BOB_API_KEY:?Set BOB_API_KEY first}" | sbx secret set-custom \
+  --env BOB_API_KEY --host api.us-east.bob.ibm.com \
+  --header Authorization --placeholder sbx-ibm-bob-placeholder --value-stdin
+```
 
-   ```sh
-   sbx create --name bob git+https://github.com/shelajev/ibm-bob-sbx-kit.git .
-   ```
+`api.us-east.bob.ibm.com` is Bob Shell's default API gateway. **Any local sandbox can use your key at that host.** Inside the sandbox, `BOB_API_KEY` holds a placeholder. The host proxy replaces it with your key in the `Authorization` header for that gateway.
 
-2. Register your API key with the host proxy. The value goes through standard input.
+Now [run Bob](#run-bob-in-your-project).
 
-   ```sh
-   printf '%s' "$BOB_API_KEY" | sbx secret set-custom --sandbox bob --host api.us-east.bob.ibm.com --header Authorization --placeholder sbx-ibm-bob-placeholder --value-stdin
-   ```
-
-   The guest's `BOB_API_KEY` is already set to `sbx-ibm-bob-placeholder`. The host proxy substitutes the real key only for the `Authorization` header on requests to `api.us-east.bob.ibm.com`. Any process in the guest can use that credential at this endpoint, so only run code you trust with that access.
-
-3. Launch Bob Shell.
-
-   ```sh
-   sbx run --name bob
-   ```
-
-   Handle Bob's license, trust, and permission prompts yourself. These commands add no automatic trust or permission flags.
-
-## Optional: check the installed CLI
-
-You can check the installation immediately after step 1, before you configure your key or start Bob.
+## Check the installation
 
 ```sh
 sbx exec bob bob --version
 ```
 
-The expected version is `2.1.0`. To read the help for Bob Shell's non-interactive `run` command inside the sandbox:
+Expect Bob Shell 2.1.0.
+
+For help with non-interactive tasks, run `sbx exec bob bob run --help`.
+
+## Remove the sandbox or the key
+
+`sbx rm bob` deletes the sandbox and its private files. Your project edits and the global secret remain.
+
+To remove the key from Docker Sandboxes for all projects, run
 
 ```sh
-sbx exec bob bob run --help
+sbx secret rm --placeholder sbx-ibm-bob-placeholder
 ```
-
-The version check confirms the CLI installation only. It does not test API key substitution or inference.
-
-## Remove the sandbox
-
-When you are finished, run this in your host terminal:
-
-```sh
-sbx rm bob
-```
-
-Removal discards data stored only inside the guest. Changes already made in the bind-mounted project directory remain on your host.
