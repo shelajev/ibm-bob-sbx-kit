@@ -1,0 +1,43 @@
+schemaVersion: "2"
+kind: sandbox
+name: ibm-bob
+displayName: IBM Bob Shell
+description: Run IBM Bob Shell in a Docker Sandbox.
+version: "1.0.0"
+sourceURL: https://github.com/shelajev/ibm-bob-sbx-kit
+sandbox:
+  image: docker.io/sbx/shell@sha256:425213b106451ee5f861fe1465c210e9fb92e9aacfb31b14dccc15b0e2333edf
+  entrypoint: [bob]
+permissions:
+  network:
+    allow:
+      - nodejs.org:443
+      - registry.npmjs.org:443
+      - api.us-east.bob.ibm.com:443
+environment:
+  variables:
+    BOB_API_KEY: "sbx-ibm-bob-placeholder"
+    NODE_USE_SYSTEM_CA: "1"
+setup:
+  install:
+    - description: Install Node.js and IBM Bob Shell
+      user: "1000"
+      # Check all three pins monthly and on security releases.
+      command: |
+        set -eu
+        case "$(uname -m)" in
+          aarch64) arch=arm64; hash=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8 ;;
+          x86_64) arch=x64; hash=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937 ;;
+          *) echo "Unsupported CPU" >&2; exit 1 ;;
+        esac
+        tmp=$(mktemp -d)
+        trap 'rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        curl -fsSL --retry 3 -o node.tgz "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-$arch.tar.gz"
+        echo "$hash  node.tgz" | sha256sum -c -
+        curl -fsSL --retry 3 -o bob.tgz https://registry.npmjs.org/@ibm/bob/-/bob-2.1.0.tgz
+        echo 'c4cefcb971ab7ba905586d98e7c0d3d343fb200084aeb199bc49743829ad004a  bob.tgz' | sha256sum -c -
+        mkdir -p "$HOME/.local/bin"
+        tar xzf node.tgz --strip-components=1 -C "$HOME/.local"
+        npm install --global --prefix "$HOME/.local" --offline --ignore-scripts --omit=optional --no-audit --no-update-notifier ./bob.tgz
+        bob --version
