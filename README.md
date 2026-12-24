@@ -1,5 +1,7 @@
 # Run IBM Bob Shell in Docker Sandboxes
 
+<img align="right" width="144" src="assets/bob.png" alt="">
+
 This community kit includes IBM's terminal coding agent, Bob Shell, for local project work.
 
 Before running it, install and start [Docker Sandboxes](https://docs.docker.com/sandboxes/) using the public [`sbx` releases](https://github.com/docker/sbx-releases/releases), sign in with `sbx login`, and [save your Bob API key once](#save-your-bob-api-key-once). Then run this in your host terminal from your project directory.
