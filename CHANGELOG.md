@@ -1,5 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-- Add a community kit for IBM Bob Shell 2.1.0 in local Docker Sandboxes, with setup instructions, proxy credential configuration, and verification commands.
+- Publish the community kit on Docker Hub with tags `1.0.0` and `latest`.
+- Install IBM Bob Shell 2.1.0 and document project access, global API key setup and sandbox cleanup.

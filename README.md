@@ -1,20 +1,20 @@
-# IBM Bob Shell in Docker Sandboxes
+# Run IBM Bob Shell in Docker Sandboxes
 
-## Run Bob in your project
+This community kit includes IBM's terminal coding agent, Bob Shell, for local project work.
 
-Install [Docker Sandboxes](https://docs.docker.com/sandboxes/), sign in and [set up your Bob API key once](#set-up-your-bob-api-key-once). Then run this community kit from your project directory.
+Before running it, install and start [Docker Sandboxes](https://docs.docker.com/sandboxes/) using the public [`sbx` releases](https://github.com/docker/sbx-releases/releases), sign in with `sbx login`, and [save your Bob API key once](#save-your-bob-api-key-once). Then run this in your host terminal from your project directory.
 
 ```sh
 sbx run --name bob docker.io/olegselajev241/ibm-bob-sbx-kit:latest .
 ```
 
-The final `.` shares your current directory with Bob, so edits there change your host files. To reopen the same sandbox, run `sbx run --name bob`.
+The final `.` shares your current directory with Bob. Edits there change your host files. The kit opens an interactive Bob Shell session. Review any license, trust and permission prompts yourself.
 
-The kit launches an interactive Bob Shell session. Review any license, trust and permission prompts yourself. Startup was tested with a dummy key. Key substitution and inference remain unverified with a real IBM key.
+The kit is available on [Docker Hub](https://hub.docker.com/r/olegselajev241/ibm-bob-sbx-kit) with tags `1.0.0` and `latest`. Kit 1.0.0 installs Bob Shell 2.1.0.
 
-## Set up your Bob API key once
+## Save your Bob API key once
 
-Sign in with `sbx login` if needed. Set `BOB_API_KEY` in your host shell to an [IBM Bob Inference API key](https://bob.ibm.com/docs/shell/getting-started/install-and-setup), then store it as a global custom secret.
+In your host shell, set `BOB_API_KEY` to an [IBM Bob API key with Inference scope](https://bob.ibm.com/docs/shell/getting-started/install-and-setup). Save it as a global custom secret before launching Bob.
 
 ```sh
 printf '%s' "${BOB_API_KEY:?Set BOB_API_KEY first}" | sbx secret set-custom \
@@ -22,25 +22,27 @@ printf '%s' "${BOB_API_KEY:?Set BOB_API_KEY first}" | sbx secret set-custom \
   --header Authorization --placeholder sbx-ibm-bob-placeholder --value-stdin
 ```
 
-`api.us-east.bob.ibm.com` is Bob Shell's default API gateway. **Any local sandbox can use your key at that host.** Inside the sandbox, `BOB_API_KEY` holds a placeholder. The host proxy replaces it with your key in the `Authorization` header for that gateway.
+`api.us-east.bob.ibm.com` is Bob Shell's default API gateway. Inside the sandbox, `BOB_API_KEY` contains a placeholder. The command configures the host proxy to substitute your real key in the `Authorization` header for requests to that gateway. Real-key substitution and paid inference have not been verified with this kit.
 
-Now [run Bob](#run-bob-in-your-project).
+This secret is global. Any process in any local sandbox can use your key at that gateway. Only run code you trust with that access. Once saved, [launch Bob on your project](#run-ibm-bob-shell-in-docker-sandboxes).
 
-## Check the installation
+## Check Bob Shell and reopen the sandbox
+
+While Bob is open, run the version check from another host terminal.
 
 ```sh
 sbx exec bob bob --version
 ```
 
-Expect Bob Shell 2.1.0.
+Expect Bob Shell `2.1.0`. For non-interactive command help, run `sbx exec bob bob run --help`.
 
-For help with non-interactive tasks, run `sbx exec bob bob run --help`.
+To return to the same sandbox later, run `sbx run --name bob`.
 
-## Remove the sandbox or the key
+## Remove the sandbox or saved key
 
-`sbx rm bob` deletes the sandbox and its private files. Your project edits and the global secret remain.
+Run `sbx rm bob` in your host terminal to delete the sandbox and its private files. Your project edits and the global secret remain.
 
-To remove the key from Docker Sandboxes for all projects, run
+To remove the saved key from Docker Sandboxes for all local sandboxes, run
 
 ```sh
 sbx secret rm --placeholder sbx-ibm-bob-placeholder
