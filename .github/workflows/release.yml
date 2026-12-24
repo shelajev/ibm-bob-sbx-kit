@@ -47,12 +47,13 @@ jobs:
           set -euo pipefail
           printf '%s' "${HUB_TOKEN:?Missing DOCKERHUB_TOKEN}" | sbx login --username "$HUB_USER" --password-stdin
 
-      - name: Publish and inspect both tags
+      - name: Publish and verify both tags
         run: |
           set -euo pipefail
           for tag in "$VERSION" latest; do
             ref="docker.io/$HUB_USER/ibm-bob-sbx-kit:$tag"
             sbx kit push "$RUNNER_TEMP/kit" "$ref"
-            sbx kit inspect "$ref"
+            curl -fsSL --retry 5 --retry-all-errors "https://hub.docker.com/v2/repositories/$HUB_USER/ibm-bob-sbx-kit/tags/$tag" |
+              jq -e --arg tag "$tag" '.name == $tag and (.digest | startswith("sha256:"))'
             echo "Published $ref" >> "$GITHUB_STEP_SUMMARY"
           done
