@@ -1,0 +1,58 @@
+name: Release to Docker Hub
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-docker-hub
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HUB_USER: olegselajev241
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install sbx
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 -o sbx.tgz https://github.com/docker/sbx-releases/releases/download/v0.57.0/DockerSandboxes-linux-amd64.tar.gz
+          echo '115ff8ba8d12d5fab74e82191ca21219acb34f203674c11f6eef71ed745c6089  sbx.tgz' | sha256sum -c -
+          tar -xzf sbx.tgz docker-sbx/sbx
+          echo "$RUNNER_TEMP/docker-sbx" >> "$GITHUB_PATH"
+
+      - name: Validate release
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/kit"
+          cp spec.yaml "$RUNNER_TEMP/kit/"
+          sbx kit validate "$RUNNER_TEMP/kit"
+          version=$(yq -r '.version' spec.yaml)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Log in to Docker Hub
+        env:
+          HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "${HUB_TOKEN:?Missing DOCKERHUB_TOKEN}" | docker login --username "$HUB_USER" --password-stdin
+
+      - name: Publish and inspect both tags
+        run: |
+          set -euo pipefail
+          for tag in "$VERSION" latest; do
+            ref="docker.io/$HUB_USER/ibm-bob-sbx-kit:$tag"
+            sbx kit push "$RUNNER_TEMP/kit" "$ref"
+            sbx kit inspect "$ref"
+            echo "Published $ref" >> "$GITHUB_STEP_SUMMARY"
+          done
